@@ -5,10 +5,15 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/netip"
+	"strconv"
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/Swift-Mobile-Solutions-Dev/roaming-core/pkg/allowlist"
+	"github.com/Swift-Mobile-Solutions-Dev/roaming-core/pkg/routing"
 )
 
 // Config is the shared control-plane configuration schema.
@@ -65,18 +70,6 @@ func Parse(data []byte) (*Config, error) {
 	return &c, nil
 }
 
-func isDigits(s string) bool {
-	if s == "" {
-		return false
-	}
-	for i := 0; i < len(s); i++ {
-		if s[i] < '0' || s[i] > '9' {
-			return false
-		}
-	}
-	return true
-}
-
 // Validate implements Validator.
 func (c *Config) Validate() error {
 	if c == nil {
@@ -94,46 +87,65 @@ func (c *Config) Validate() error {
 		if p.Address == "" {
 			return fmt.Errorf("peers[%d]: empty address", i)
 		}
+		if !validateAddress(p.Address) {
+			return fmt.Errorf("peers[%d]: address must be an IP or host:port", i)
+		}
 	}
-	check := func(kind string, rs []Route, digits bool) error {
+	if err := c.validateRoutes(peers); err != nil {
+		return err
+	}
+	_, err := allowlist.New(allowlist.Spec{
+		CIDRs:        c.Allowlist.CIDRs,
+		PointCodes:   c.Allowlist.PointCodes,
+		Realms:       c.Allowlist.Realms,
+		IMSIPrefixes: c.Allowlist.IMSIPrefixes,
+	})
+	return err
+}
+
+// validateAddress accepts an IP, ip:port, or host:port.
+func validateAddress(s string) bool {
+	if _, err := netip.ParseAddr(s); err == nil {
+		return true
+	}
+	host, port, err := net.SplitHostPort(s)
+	if err != nil || host == "" {
+		return false
+	}
+	n, err := strconv.ParseUint(port, 10, 16)
+	return err == nil && n > 0
+}
+
+// validateRoutes inserts every route into throwaway matchers so validation
+// and consumption share one source of truth.
+func (c *Config) validateRoutes(peers map[string]struct{}) error {
+	check := func(kind string, rs []Route, ins func(routing.Route) error) error {
 		for i, r := range rs {
 			if r.Match == "" {
 				return fmt.Errorf("routes.%s[%d]: empty match", kind, i)
 			}
-			if digits && !isDigits(strings.TrimPrefix(r.Match, "+")) {
-				return fmt.Errorf("routes.%s[%d]: match must be digits", kind, i)
-			}
 			if _, ok := peers[r.Peer]; !ok {
 				return fmt.Errorf("routes.%s[%d]: unknown peer", kind, i)
+			}
+			rr := routing.Route{Match: r.Match, Target: r.Peer, Priority: r.Priority, Name: r.Name}
+			if err := ins(rr); err != nil {
+				return fmt.Errorf("routes.%s[%d]: %w", kind, i, err)
 			}
 		}
 		return nil
 	}
-	if err := check("imsi", c.Routes.IMSI, true); err != nil {
+	imsi := routing.NewDigitTrie()
+	if err := check("imsi", c.Routes.IMSI, func(r routing.Route) error {
+		// "+" is only meaningful for global titles.
+		if strings.HasPrefix(r.Match, "+") {
+			return errors.New("'+' not allowed in IMSI match")
+		}
+		return imsi.Insert(r)
+	}); err != nil {
 		return err
 	}
-	if err := check("gt", c.Routes.GT, true); err != nil {
+	if err := check("gt", c.Routes.GT, routing.NewDigitTrie().Insert); err != nil {
 		return err
 	}
-	if err := check("apn", c.Routes.APN, false); err != nil {
-		return err
-	}
-	for i, s := range c.Allowlist.CIDRs {
-		if _, err := netip.ParsePrefix(s); err != nil {
-			if _, err2 := netip.ParseAddr(s); err2 != nil {
-				return fmt.Errorf("allowlist.cidrs[%d]: invalid CIDR or address", i)
-			}
-		}
-	}
-	for i, s := range c.Allowlist.IMSIPrefixes {
-		if !isDigits(s) {
-			return fmt.Errorf("allowlist.imsi_prefixes[%d]: must be digits", i)
-		}
-	}
-	for i, s := range c.Allowlist.Realms {
-		if s == "" {
-			return fmt.Errorf("allowlist.realms[%d]: empty", i)
-		}
-	}
-	return nil
+	return check("apn", c.Routes.APN, routing.NewAPNMatcher().Insert)
 }

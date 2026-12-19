@@ -38,12 +38,17 @@ func TestParseStrict(t *testing.T) {
 func TestValidate(t *testing.T) {
 	base := "peers:\n  - {name: a, address: 192.0.2.1}\n"
 	bad := map[string]string{
-		"dup peer":     base + "  - {name: a, address: 192.0.2.2}\n",
-		"no addr":      "peers:\n  - {name: a}\n",
-		"unknown peer": base + "routes:\n  imsi:\n    - {match: '00101', peer: zz}\n",
-		"non-digit":    base + "routes:\n  imsi:\n    - {match: '0x1', peer: a}\n",
-		"bad cidr":     base + "allowlist:\n  cidrs: [nope]\n",
-		"bad imsi pfx": base + "allowlist:\n  imsi_prefixes: ['1a']\n",
+		"dup peer":         base + "  - {name: a, address: 192.0.2.2}\n",
+		"no addr":          "peers:\n  - {name: a}\n",
+		"unknown peer":     base + "routes:\n  imsi:\n    - {match: '00101', peer: zz}\n",
+		"non-digit":        base + "routes:\n  imsi:\n    - {match: '0x1', peer: a}\n",
+		"bad cidr":         base + "allowlist:\n  cidrs: [nope]\n",
+		"apn mid wildcard": base + "routes:\n  apn:\n    - {match: 'a*b', peer: a}\n",
+		"apn suffix wc":    base + "routes:\n  apn:\n    - {match: '*.a*', peer: a}\n",
+		"v4-mapped cidr":   base + "allowlist:\n  cidrs: ['::ffff:192.0.2.0/120']\n",
+		"bad peer addr":    "peers:\n  - {name: a, address: 'host:'}\n",
+		"plus imsi route":  base + "routes:\n  imsi:\n    - {match: '+00101', peer: a}\n",
+		"bad imsi pfx":     base + "allowlist:\n  imsi_prefixes: ['1a']\n",
 	}
 	for name, y := range bad {
 		c, err := Parse([]byte(y))
