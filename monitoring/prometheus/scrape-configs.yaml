@@ -1,0 +1,28 @@
+# Prometheus scrape configuration for the roaming suite.
+# Targets use RFC 5737 documentation addresses; replace with your own.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - /etc/prometheus/rules/alerts.yaml
+
+scrape_configs:
+  - job_name: gtp-proxy
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["192.0.2.10:9100"]
+        labels:
+          suite: roaming
+  - job_name: diameter-dra
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["192.0.2.11:9100"]
+        labels:
+          suite: roaming
+  - job_name: ss7-stp
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["192.0.2.12:9100"]
+        labels:
+          suite: roaming
