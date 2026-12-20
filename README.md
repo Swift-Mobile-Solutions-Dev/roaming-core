@@ -1,6 +1,6 @@
 # roaming-core
 
-Open-source (Apache 2.0) shared Go control-plane library module for the **Open-Source Roaming Suite**, imported by [`gtp-proxy`](https://github.com/Swift-Mobile-Solutions-Dev/gtp-proxy), [`diameter-dra`](https://github.com/Swift-Mobile-Solutions-Dev/diameter-dra), and [`ss7-stp`](https://github.com/Swift-Mobile-Solutions-Dev/ss7-stp).
+Open-source (Apache 2.0) shared Go control-plane library module for the **Open-Source Roaming Suite**, imported by [`gtp-proxy`](https://github.com/Swift-Mobile-Solutions-Dev/gtp-proxy), [`diameter-dra`](https://github.com/Swift-Mobile-Solutions-Dev/diameter-dra), [`ss7-stp`](https://github.com/Swift-Mobile-Solutions-Dev/ss7-stp), and [`smsc`](https://github.com/Swift-Mobile-Solutions-Dev/smsc).
 
 ## What `roaming-core` Provides
 
@@ -23,6 +23,7 @@ Open-source (Apache 2.0) shared Go control-plane library module for the **Open-S
 - [`roaming-core`](https://github.com/Swift-Mobile-Solutions-Dev/roaming-core) *(this repository)* — Shared Control-Plane, Web GUI & Monitoring Module
 - [`diameter-dra`](https://github.com/Swift-Mobile-Solutions-Dev/diameter-dra) — S6a/S6d Diameter Routing Agent
 - [`ss7-stp`](https://github.com/Swift-Mobile-Solutions-Dev/ss7-stp) — SS7 SIGTRAN (`M3UA`/`SCCP`/`TCAP`/`MAP`) STP & MAP Router
+- [`smsc`](https://github.com/Swift-Mobile-Solutions-Dev/smsc) — Multi-Protocol SMSC (`MAP`, `SMPP`, `SIP MESSAGE`, `HTTPS` with SMS LCR & Store-and-Forward)
 
 ## Roadmap & Architecture
 
@@ -36,7 +37,7 @@ See the suite roadmap in [`gtp-proxy/docs/PLAN.md`](https://github.com/Swift-Mob
 
 ## roaming-console (unified management console)
 
-`cmd/roaming-console` manages `gtp-proxy`, `diameter-dra` and `ss7-stp` from one Web UI with **no database by default**.
+`cmd/roaming-console` manages `gtp-proxy`, `diameter-dra`, `ss7-stp` and `smsc` from one Web UI with **no database by default**.
 
 ```sh
 ROAMING_CONSOLE_ADMIN_TOKEN=$(openssl rand -hex 24) \
@@ -46,10 +47,10 @@ go run ./cmd/roaming-console -config ./roaming-config.yaml \
 ```
 
 - **Backends:** `-backend yaml` (default; atomic file writes via `webui.YAMLFileApplier`) or `-backend sql` with `-sql-driver pgx|mysql|sqlite` and the DSN in `ROAMING_CONSOLE_SQL_DSN`. Daemons may also mount the YAML file directly via `yamlprovider`.
-- **Config pull:** `GET /api/v1/config/{gtp-proxy|diameter-dra|ss7-stp}` and `GET /config.yaml` with `Authorization: Bearer <pull token>`, strong `ETag` and `If-None-Match` → `304`. Point `pkg/config/httpprovider` at it. Pull tokens (`ROAMING_CONSOLE_PULL_TOKENS`, `service=token,...` or a bare token) are separate from operator credentials; with none configured the endpoints are not served.
+- **Config pull:** `GET /api/v1/config/{gtp-proxy|diameter-dra|ss7-stp|smsc}` and `GET /config.yaml` with `Authorization: Bearer <pull token>`, strong `ETag` and `If-None-Match` → `304`. Point `pkg/config/httpprovider` at it. Pull tokens (`ROAMING_CONSOLE_PULL_TOKENS`, `service=token,...` or a bare token) are separate from operator credentials; with none configured the endpoints are not served.
 - **UI:** `/` fleet overview (health, peers, Prometheus summary; unreachable daemons degrade gracefully) and the cross-protocol simulator (GTP IMSI/APN, Diameter IMSI/Destination-Realm, SS7 GT/point code/MAP operation); `/editor/` config editor with diff preview and atomic apply.
 - **Security:** static tokens (`ROAMING_CONSOLE_{ADMIN,OPERATOR,VIEWER}_TOKEN`) and/or OIDC (`-oidc-*`); RBAC viewer/operator/admin; `-audit-log` persists config changes, logins and denials as JSON lines (`GET /api/v1/audit/history`, admin).
-- **Packaging:** [`Dockerfile`](Dockerfile), [`deploy/helm/roaming-console`](deploy/helm/roaming-console), [`deploy/systemd/roaming-console.service`](deploy/systemd/roaming-console.service) and [`docker-compose.suite.yaml`](docker-compose.suite.yaml) (daemon images supplied via `GTP_PROXY_IMAGE`, `DIAMETER_DRA_IMAGE`, `SS7_STP_IMAGE`).
+- **Packaging:** [`Dockerfile`](Dockerfile), [`deploy/helm/roaming-console`](deploy/helm/roaming-console), [`deploy/systemd/roaming-console.service`](deploy/systemd/roaming-console.service) and [`docker-compose.suite.yaml`](docker-compose.suite.yaml) (daemon images supplied via `GTP_PROXY_IMAGE`, `DIAMETER_DRA_IMAGE`, `SS7_STP_IMAGE`, `SMSC_IMAGE`).
 
 ## License
 

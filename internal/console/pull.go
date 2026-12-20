@@ -16,7 +16,7 @@ import (
 )
 
 // Services are the daemons the console manages.
-var Services = []string{"gtp-proxy", "diameter-dra", "ss7-stp"}
+var Services = []string{"gtp-proxy", "diameter-dra", "ss7-stp", "smsc"}
 
 // anyService is the subject of a pull token that is valid for every service.
 const anyService = "*"

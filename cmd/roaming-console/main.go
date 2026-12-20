@@ -1,5 +1,5 @@
 // Command roaming-console is the unified management console for gtp-proxy,
-// diameter-dra and ss7-stp: one Web UI and configuration authority, with no
+// diameter-dra, ss7-stp and smsc: one Web UI and configuration authority, with no
 // database required by default.
 //
 // Secrets are read from the environment, never from flags, so they do not
@@ -60,7 +60,7 @@ func run() error {
 	flag.StringVar(&o.SeedPath, "seed-config", "", "initial YAML copied to -config only when -config does not exist")
 	flag.StringVar(&o.SQLDriver, "sql-driver", "", `database driver for the sql backend: "pgx" (PostgreSQL), "mysql" or "sqlite"`)
 	flag.StringVar(&o.AuditPath, "audit-log", "", "append audit entries as JSON lines to this file (empty: memory only)")
-	flag.Var(&daemons, "daemon", "managed daemon as name=admin-url, repeatable (names: gtp-proxy, diameter-dra, ss7-stp)")
+	flag.Var(&daemons, "daemon", "managed daemon as name=admin-url, repeatable (names: gtp-proxy, diameter-dra, ss7-stp, smsc)")
 	oidcIssuer := flag.String("oidc-issuer", "", "enable OIDC bearer-JWT authentication for this issuer")
 	oidcAud := flag.String("oidc-audience", "", "expected OIDC audience")
 	oidcClaim := flag.String("oidc-role-claim", "roles", "OIDC claim carrying roles/groups")

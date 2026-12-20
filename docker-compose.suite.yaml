@@ -1,6 +1,6 @@
-# Full roaming suite: roaming-console + gtp-proxy + diameter-dra + ss7-stp.
+# Full roaming suite: roaming-console + gtp-proxy + diameter-dra + ss7-stp + smsc.
 #
-#   export GTP_PROXY_IMAGE=... DIAMETER_DRA_IMAGE=... SS7_STP_IMAGE=...
+#   export GTP_PROXY_IMAGE=... DIAMETER_DRA_IMAGE=... SS7_STP_IMAGE=... SMSC_IMAGE=...
 #   export CONSOLE_ADMIN_TOKEN=$(openssl rand -hex 24) CONSOLE_PULL_TOKEN=$(openssl rand -hex 24)
 #   docker compose -f docker-compose.suite.yaml up --build
 #
@@ -9,9 +9,10 @@
 # No database and no shared filesystem: the console owns the YAML file on its
 # own volume and each daemon pulls it over HTTP (ETag / 304, bearer token).
 # The daemons read their pull source from ROAMING_CONFIG_URL and
-# ROAMING_CONFIG_TOKEN and expose admin /healthz, /api/v1/peers and /metrics
-# on :9100 (see docs/INTEGRATION.md); adapt the variable names if your daemon
-# images differ. Addresses below are RFC 5737 documentation ranges.
+# ROAMING_CONFIG_TOKEN (or -config-url and SMSC_CONFIG_TOKEN for smsc) and
+# expose admin /healthz, /api/v1/peers and /metrics on :9100 (see
+# docs/INTEGRATION.md); adapt the variable names if your daemon images differ.
+# Addresses below are RFC 5737 documentation ranges.
 name: roaming-suite
 
 x-daemon: &daemon
@@ -38,6 +39,7 @@ services:
       - -daemon=gtp-proxy=http://gtp-proxy:9100
       - -daemon=diameter-dra=http://diameter-dra:9100
       - -daemon=ss7-stp=http://ss7-stp:9100
+      - -daemon=smsc=http://smsc:9100
     environment:
       ROAMING_CONSOLE_ADMIN_TOKEN: ${CONSOLE_ADMIN_TOKEN:?set CONSOLE_ADMIN_TOKEN (>= 16 chars)}
       ROAMING_CONSOLE_PULL_TOKENS: ${CONSOLE_PULL_TOKEN:?set CONSOLE_PULL_TOKEN (>= 16 chars)}
@@ -82,6 +84,25 @@ services:
       default:
         ipv4_address: 198.51.100.12
 
+  smsc:
+    <<: *daemon
+    image: ${SMSC_IMAGE:?set SMSC_IMAGE}
+    command:
+      - -config-url=http://roaming-console:8080/api/v1/config/smsc
+      - -policy=/etc/smsc/policy.example.yaml
+      - -queue-driver=sqlite
+      - -admin-addr=0.0.0.0:9100
+      - -auth=token
+    environment:
+      SMSC_CONFIG_TOKEN: ${CONSOLE_PULL_TOKEN:?set CONSOLE_PULL_TOKEN}
+      SMSC_ADMIN_TOKEN: ${CONSOLE_DAEMON_TOKEN:-${CONSOLE_PULL_TOKEN}}
+      SMSC_QUEUE_DSN: /var/lib/smsc/queue.db
+    volumes:
+      - smsc-queue:/var/lib/smsc
+    networks:
+      default:
+        ipv4_address: 198.51.100.13
+
 networks:
   default:
     ipam:
@@ -90,3 +111,4 @@ networks:
 
 volumes:
   console-data:
+  smsc-queue:
