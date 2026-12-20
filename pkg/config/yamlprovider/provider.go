@@ -32,6 +32,26 @@ type Provider[T config.Validator] struct {
 	signals  bool
 	log      *slog.Logger
 	reloadMu sync.Mutex
+	health   config.HealthTracker
+	cancel   context.CancelFunc
+	done     chan struct{}
+}
+
+var _ config.Provider[*config.Config] = (*Provider[*config.Config])(nil)
+
+// Health implements config.Provider.
+func (p *Provider[T]) Health() config.Health { return p.health.Health() }
+
+// Close stops the background watcher and waits for it to exit.
+func (p *Provider[T]) Close() error {
+	p.reloadMu.Lock()
+	cancel, done := p.cancel, p.done
+	p.reloadMu.Unlock()
+	if cancel != nil {
+		cancel()
+		<-done
+	}
+	return nil
 }
 
 // Option customises a Provider.
@@ -75,15 +95,21 @@ func (p *Provider[T]) Reload() error {
 	if err != nil {
 		err = fmt.Errorf("yamlprovider: read: %w", err)
 		p.store.Reject(err)
+		p.health.Failure(err)
 		return err
 	}
 	v, err := p.decode(raw)
 	if err != nil {
 		p.store.Reject(err)
+		p.health.Failure(err)
 		return err
 	}
-	_, err = p.store.Update(v, raw)
-	return err
+	if _, err = p.store.Update(v, raw); err != nil {
+		p.health.Failure(err)
+		return err
+	}
+	p.health.Success()
+	return nil
 }
 
 // Start performs the initial load (returning its error), arms the file watch
@@ -112,7 +138,15 @@ func (p *Provider[T]) Start(ctx context.Context) error {
 		sigc = make(chan os.Signal, 1)
 		signal.Notify(sigc, syscall.SIGHUP)
 	}
-	go p.loop(ctx, w, sigc)
+	ctx, cancel := context.WithCancel(ctx)
+	done := make(chan struct{})
+	p.reloadMu.Lock()
+	p.cancel, p.done = cancel, done
+	p.reloadMu.Unlock()
+	go func() {
+		defer close(done)
+		p.loop(ctx, w, sigc)
+	}()
 	return nil
 }
 
