@@ -18,39 +18,42 @@ import (
 
 // Config is the shared control-plane configuration schema.
 type Config struct {
-	Peers     []Peer          `yaml:"peers"`
-	Routes    Routes          `yaml:"routes"`
-	Allowlist AllowlistConfig `yaml:"allowlist"`
+	Peers     []Peer          `yaml:"peers" json:"peers"`
+	Routes    Routes          `yaml:"routes" json:"routes"`
+	Allowlist AllowlistConfig `yaml:"allowlist" json:"allowlist"`
+	// Modes holds named operational feature toggles (for example
+	// "maintenance": true). Names are free-form but must be non-empty.
+	Modes map[string]bool `yaml:"modes,omitempty" json:"modes,omitempty"`
 }
 
 // Peer describes a remote endpoint.
 type Peer struct {
-	Name    string `yaml:"name"`
-	Address string `yaml:"address"`
-	Realm   string `yaml:"realm,omitempty"`
+	Name    string `yaml:"name" json:"name"`
+	Address string `yaml:"address" json:"address"`
+	Realm   string `yaml:"realm,omitempty" json:"realm,omitempty"`
 }
 
 // Route maps a prefix/pattern to a peer.
 type Route struct {
-	Match    string `yaml:"match"`
-	Peer     string `yaml:"peer"`
-	Priority int    `yaml:"priority,omitempty"`
-	Name     string `yaml:"name,omitempty"`
+	Match    string `yaml:"match" json:"match"`
+	Peer     string `yaml:"peer" json:"peer"`
+	Priority int    `yaml:"priority,omitempty" json:"priority,omitempty"`
+	Name     string `yaml:"name,omitempty" json:"name,omitempty"`
 }
 
 // Routes groups routing tables by key type.
 type Routes struct {
-	IMSI []Route `yaml:"imsi"`
-	GT   []Route `yaml:"gt"`
-	APN  []Route `yaml:"apn"`
+	IMSI []Route `yaml:"imsi" json:"imsi"`
+	GT   []Route `yaml:"gt" json:"gt"`
+	APN  []Route `yaml:"apn" json:"apn"`
 }
 
 // AllowlistConfig lists permitted sources. Empty lists deny everything.
 type AllowlistConfig struct {
-	CIDRs        []string `yaml:"cidrs"`
-	PointCodes   []uint32 `yaml:"point_codes"`
-	Realms       []string `yaml:"realms"`
-	IMSIPrefixes []string `yaml:"imsi_prefixes"`
+	CIDRs        []string `yaml:"cidrs" json:"cidrs"`
+	PointCodes   []uint32 `yaml:"point_codes" json:"point_codes"`
+	Realms       []string `yaml:"realms" json:"realms"`
+	IMSIPrefixes []string `yaml:"imsi_prefixes" json:"imsi_prefixes"`
 }
 
 // Parse strictly decodes YAML (unknown fields are errors). It does not
@@ -89,6 +92,11 @@ func (c *Config) Validate() error {
 		}
 		if !validateAddress(p.Address) {
 			return fmt.Errorf("peers[%d]: address must be an IP or host:port", i)
+		}
+	}
+	for name := range c.Modes {
+		if name == "" {
+			return errors.New("modes: empty name")
 		}
 	}
 	if err := c.validateRoutes(peers); err != nil {

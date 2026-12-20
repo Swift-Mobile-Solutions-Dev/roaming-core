@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>roaming-core config</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>roaming-core</h1>
+  <span id="who" class="muted"></span>
+  <span id="cfgver" class="muted"></span>
+  <span class="spacer"></span>
+  <label class="muted">API token <input id="token" type="password" autocomplete="off" placeholder="optional bearer token"></label>
+</header>
+<nav id="tabs">
+  <button data-tab="peers" class="active">Peers</button>
+  <button data-tab="config">Config</button>
+  <button data-tab="diff">Diff &amp; apply</button>
+  <button data-tab="sim">Simulator</button>
+  <button data-tab="audit">Audit</button>
+</nav>
+<div id="msg" role="status"></div>
+<main>
+  <section id="tab-peers">
+    <table id="peer-table"><thead><tr><th>Peer</th><th>Address</th><th>Status</th><th>RTT (ms)</th><th>Restarts</th><th>Last seen</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section id="tab-config" hidden>
+    <p id="ro-note" class="muted" hidden>Read-only backend: changes are disabled.</p>
+    <h2>Peers</h2>
+    <table id="t-peers"><thead><tr><th>Name</th><th>Address</th><th>Realm</th><th></th></tr></thead><tbody></tbody></table>
+    <h2>IMSI routes</h2>
+    <table id="t-imsi" class="routes"></table>
+    <h2>Global title routes</h2>
+    <table id="t-gt" class="routes"></table>
+    <h2>APN routes</h2>
+    <table id="t-apn" class="routes"></table>
+    <h2>Allowlist</h2>
+    <div id="allow"></div>
+    <h2>Mode toggles</h2>
+    <div id="modes"></div>
+    <div class="actions">
+      <button id="stage" class="primary">Stage changes</button>
+      <button id="reset">Reset to active</button>
+    </div>
+  </section>
+
+  <section id="tab-diff" hidden>
+    <div class="actions">
+      <button id="refresh-diff">Refresh diff</button>
+      <button id="apply" class="primary">Validate &amp; apply</button>
+      <button id="discard">Discard staged</button>
+    </div>
+    <pre id="diff" class="diff">No staged changes.</pre>
+  </section>
+
+  <section id="tab-sim" hidden>
+    <form id="sim-form">
+      <label>IMSI <input name="imsi" inputmode="numeric" placeholder="001010123456789"></label>
+      <label>APN <input name="apn" placeholder="internet"></label>
+      <label>Global title <input name="gt" inputmode="tel" placeholder="+155501234"></label>
+      <label>Config <select name="target"><option value="active">active</option><option value="staged">staged</option></select></label>
+      <button class="primary" type="submit">Run lookup</button>
+    </form>
+    <div id="sim-out"></div>
+  </section>
+
+  <section id="tab-audit" hidden>
+    <table id="audit-table"><thead><tr><th>Time</th><th>Actor</th><th>Role</th><th>Action</th><th>Outcome</th><th>Summary</th></tr></thead><tbody></tbody></table>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
