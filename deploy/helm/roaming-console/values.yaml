@@ -1,0 +1,68 @@
+image:
+  repository: roaming-console
+  tag: latest
+  pullPolicy: IfNotPresent
+
+# The yaml backend owns a single file on a ReadWriteOnce volume: keep 1.
+replicaCount: 1
+
+# Backing store. "yaml" needs no database; "sql" reads the DSN from the Secret.
+backend: yaml
+
+# Pre-created Secret exposing credentials as env vars. Recognised keys:
+#   ROAMING_CONSOLE_ADMIN_TOKEN, ROAMING_CONSOLE_OPERATOR_TOKEN, ROAMING_CONSOLE_VIEWER_TOKEN
+#   ROAMING_CONSOLE_PULL_TOKENS   (service=token,... or a bare token)
+#   ROAMING_CONSOLE_DAEMON_TOKEN  (sent to daemon admin endpoints)
+#   ROAMING_CONSOLE_SQL_DSN       (backend=sql)
+existingSecret: roaming-console-secrets
+
+sql:
+  driver: pgx # pgx (PostgreSQL), mysql or sqlite
+
+# Managed daemons: name -> admin base URL (documentation addresses shown).
+daemons:
+  gtp-proxy: http://192.0.2.10:9100
+  diameter-dra: http://192.0.2.11:9100
+  ss7-stp: http://192.0.2.12:9100
+
+oidc:
+  enabled: false
+  issuer: ""
+  audience: ""
+  roleClaim: roles
+  roleMap: "" # e.g. noc=viewer,netops=operator,root=admin
+
+persistence:
+  enabled: true
+  size: 1Gi
+  storageClass: ""
+  existingClaim: ""
+
+# Optional initial YAML configuration. Mounted from a ConfigMap and copied to
+# the data volume only when no config exists yet; the console owns the file
+# afterwards (edits in the UI are never overwritten by upgrades).
+initialConfig: ""
+
+service:
+  type: ClusterIP
+  port: 8080
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]

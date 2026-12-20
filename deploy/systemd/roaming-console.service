@@ -1,0 +1,49 @@
+[Unit]
+Description=roaming-console unified management console
+Documentation=https://github.com/Swift-Mobile-Solutions-Dev/roaming-core
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=roaming-console
+# Secrets (ROAMING_CONSOLE_ADMIN_TOKEN, ROAMING_CONSOLE_PULL_TOKENS, ...); mode 0600 root:root.
+EnvironmentFile=/etc/roaming-console/env
+ExecStart=/usr/local/bin/roaming-console \
+  -listen=127.0.0.1:8080 \
+  -config=/var/lib/roaming-console/roaming-config.yaml \
+  -audit-log=/var/lib/roaming-console/audit.jsonl \
+  -daemon=gtp-proxy=http://192.0.2.10:9100 \
+  -daemon=diameter-dra=http://192.0.2.11:9100 \
+  -daemon=ss7-stp=http://192.0.2.12:9100
+Restart=on-failure
+RestartSec=2s
+
+# Hardening
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: roaming-console
+description: Unified management console for gtp-proxy, diameter-dra and ss7-stp
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

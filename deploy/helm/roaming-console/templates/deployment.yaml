@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "roaming-console.name" . }}
+  labels:
+    {{- include "roaming-console.selector" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  strategy:
+    type: Recreate # a ReadWriteOnce volume cannot be shared with a surge pod
+  selector:
+    matchLabels:
+      {{- include "roaming-console.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "roaming-console.selector" . | nindent 8 }}
+    spec:
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: console
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - -listen=:8080
+            - -backend={{ .Values.backend }}
+            {{- if eq .Values.backend "yaml" }}
+            - -config=/data/roaming-config.yaml
+            {{- if .Values.initialConfig }}
+            - -seed-config=/initial/roaming-config.yaml
+            {{- end }}
+            {{- else }}
+            - -sql-driver={{ .Values.sql.driver }}
+            {{- end }}
+            - -audit-log=/data/audit.jsonl
+            {{- range $name, $url := .Values.daemons }}
+            - -daemon={{ $name }}={{ $url }}
+            {{- end }}
+            {{- if .Values.oidc.enabled }}
+            - -oidc-issuer={{ .Values.oidc.issuer }}
+            - -oidc-audience={{ .Values.oidc.audience }}
+            - -oidc-role-claim={{ .Values.oidc.roleClaim }}
+            - -oidc-role-map={{ .Values.oidc.roleMap }}
+            {{- end }}
+          envFrom:
+            - secretRef:
+                name: {{ .Values.existingSecret }}
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            {{- if .Values.initialConfig }}
+            - name: initial
+              mountPath: /initial
+              readOnly: true
+            {{- end }}
+      volumes:
+        - name: data
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ default (include "roaming-console.name" .) .Values.persistence.existingClaim }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        {{- if .Values.initialConfig }}
+        - name: initial
+          configMap:
+            name: {{ include "roaming-console.name" . }}-initial
+        {{- end }}

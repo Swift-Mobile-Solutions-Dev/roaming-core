@@ -1,0 +1,92 @@
+# Full roaming suite: roaming-console + gtp-proxy + diameter-dra + ss7-stp.
+#
+#   export GTP_PROXY_IMAGE=... DIAMETER_DRA_IMAGE=... SS7_STP_IMAGE=...
+#   export CONSOLE_ADMIN_TOKEN=$(openssl rand -hex 24) CONSOLE_PULL_TOKEN=$(openssl rand -hex 24)
+#   docker compose -f docker-compose.suite.yaml up --build
+#
+# Console UI: http://127.0.0.1:8080 (sign in with CONSOLE_ADMIN_TOKEN).
+#
+# No database and no shared filesystem: the console owns the YAML file on its
+# own volume and each daemon pulls it over HTTP (ETag / 304, bearer token).
+# The daemons read their pull source from ROAMING_CONFIG_URL and
+# ROAMING_CONFIG_TOKEN and expose admin /healthz, /api/v1/peers and /metrics
+# on :9100 (see docs/INTEGRATION.md); adapt the variable names if your daemon
+# images differ. Addresses below are RFC 5737 documentation ranges.
+name: roaming-suite
+
+x-daemon: &daemon
+  restart: unless-stopped
+  depends_on:
+    roaming-console:
+      condition: service_healthy
+  environment: &daemon-env
+    ROAMING_CONFIG_URL: http://roaming-console:8080/api/v1/config/${SERVICE:-gtp-proxy}
+    ROAMING_CONFIG_TOKEN: ${CONSOLE_PULL_TOKEN:?set CONSOLE_PULL_TOKEN}
+    ROAMING_ADMIN_TOKEN: ${CONSOLE_DAEMON_TOKEN:-${CONSOLE_PULL_TOKEN}}
+
+services:
+  roaming-console:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command:
+      - -listen=:8080
+      - -config=/data/roaming-config.yaml
+      - -seed-config=/seed/config.yaml
+      - -audit-log=/data/audit.jsonl
+      - -daemon=gtp-proxy=http://gtp-proxy:9100
+      - -daemon=diameter-dra=http://diameter-dra:9100
+      - -daemon=ss7-stp=http://ss7-stp:9100
+    environment:
+      ROAMING_CONSOLE_ADMIN_TOKEN: ${CONSOLE_ADMIN_TOKEN:?set CONSOLE_ADMIN_TOKEN (>= 16 chars)}
+      ROAMING_CONSOLE_PULL_TOKENS: ${CONSOLE_PULL_TOKEN:?set CONSOLE_PULL_TOKEN (>= 16 chars)}
+      ROAMING_CONSOLE_DAEMON_TOKEN: ${CONSOLE_DAEMON_TOKEN:-${CONSOLE_PULL_TOKEN}}
+    ports: ["127.0.0.1:8080:8080"]
+    volumes:
+      - console-data:/data
+      - ./examples/suite/config.yaml:/seed/config.yaml:ro
+    healthcheck:
+      test: ["CMD", "/roaming-console", "-healthcheck", "http://127.0.0.1:8080/readyz"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  gtp-proxy:
+    <<: *daemon
+    image: ${GTP_PROXY_IMAGE:?set GTP_PROXY_IMAGE}
+    environment:
+      <<: *daemon-env
+      ROAMING_CONFIG_URL: http://roaming-console:8080/api/v1/config/gtp-proxy
+    networks:
+      default:
+        ipv4_address: 198.51.100.10
+
+  diameter-dra:
+    <<: *daemon
+    image: ${DIAMETER_DRA_IMAGE:?set DIAMETER_DRA_IMAGE}
+    environment:
+      <<: *daemon-env
+      ROAMING_CONFIG_URL: http://roaming-console:8080/api/v1/config/diameter-dra
+    networks:
+      default:
+        ipv4_address: 198.51.100.11
+
+  ss7-stp:
+    <<: *daemon
+    image: ${SS7_STP_IMAGE:?set SS7_STP_IMAGE}
+    environment:
+      <<: *daemon-env
+      ROAMING_CONFIG_URL: http://roaming-console:8080/api/v1/config/ss7-stp
+    networks:
+      default:
+        ipv4_address: 198.51.100.12
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 198.51.100.0/24
+
+volumes:
+  console-data:

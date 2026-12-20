@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>roaming-console</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>roaming-console</h1>
+  <span id="who" class="muted"></span>
+  <span id="cfgver" class="muted"></span>
+  <span class="spacer"></span>
+  <a href="editor/">Config editor &amp; audit</a>
+  <label class="muted">API token <input id="token" type="password" autocomplete="off" placeholder="optional bearer token"></label>
+</header>
+<div id="msg" role="status"></div>
+<main>
+  <h2>Fleet</h2>
+  <div id="fleet"></div>
+
+  <h2>Cross-protocol route simulator</h2>
+  <form id="sim-form">
+    <fieldset><legend>GTP</legend>
+      <label>IMSI <input name="gtp_imsi" inputmode="numeric" placeholder="001010123456789"></label>
+      <label>APN <input name="gtp_apn" placeholder="internet"></label>
+    </fieldset>
+    <fieldset><legend>Diameter</legend>
+      <label>IMSI <input name="dia_imsi" inputmode="numeric" placeholder="001010123456789"></label>
+      <label>Destination-Realm <input name="dia_realm" placeholder="epc.mnc001.mcc001.3gppnetwork.org"></label>
+    </fieldset>
+    <fieldset><legend>SS7</legend>
+      <label>Global title <input name="ss7_gt" inputmode="tel" placeholder="+155501234"></label>
+      <label>Point code <input name="ss7_pc" inputmode="numeric" placeholder="1001"></label>
+      <label>MAP operation <input name="ss7_op" placeholder="updateLocation"></label>
+    </fieldset>
+    <button class="primary" type="submit">Run lookup</button>
+  </form>
+  <div id="sim-out"></div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

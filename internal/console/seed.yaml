@@ -1,0 +1,34 @@
+# Example roaming-core configuration. Uses RFC 5737 documentation IPs and test IMSIs only.
+peers:
+  - name: peer-a
+    address: 192.0.2.10:3868
+    realm: epc.mnc001.mcc001.3gppnetwork.org
+  - name: peer-b
+    address: 198.51.100.20:2123
+  - name: peer-c
+    address: 203.0.113.30:2905
+
+routes:
+  imsi:
+    - {match: "00101", peer: peer-a, name: test-plmn}
+    - {match: "001010123", peer: peer-b, priority: 10, name: test-range}
+    - {match: "99999", peer: peer-c, name: test-99999}
+  gt:
+    - {match: "+1555", peer: peer-a, name: gt-1555}
+    - {match: "+155501", peer: peer-b, name: gt-155501}
+  apn:
+    - {match: "internet", peer: peer-a}
+    - {match: "*.mnc001.mcc001.gprs", peer: peer-b}
+    - {match: "*", peer: peer-c}
+
+allowlist:
+  cidrs:
+    - 192.0.2.0/24
+    - 198.51.100.0/24
+    - 203.0.113.0/24
+  point_codes: [1001, 1002]
+  realms:
+    - epc.mnc001.mcc001.3gppnetwork.org
+  imsi_prefixes:
+    - "00101"
+    - "99999"
