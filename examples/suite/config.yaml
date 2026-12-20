@@ -1,0 +1,34 @@
+# Seed configuration for docker-compose.suite.yaml. The console copies this
+# to its data volume only when no configuration exists yet.
+# RFC 5737 documentation addresses and test IMSIs (00101*, 99999*) only.
+peers:
+  - name: gtp-upstream
+    address: 192.0.2.10:2123
+  - name: dia-upstream
+    address: 198.51.100.20:3868
+    realm: epc.mnc001.mcc001.3gppnetwork.org
+  - name: ss7-upstream
+    address: 203.0.113.30:2905
+
+routes:
+  imsi:
+    - {match: "00101", peer: gtp-upstream, name: test-plmn-gtp}
+    - {match: "001019", peer: dia-upstream, name: test-plmn-dia}
+    - {match: "99999", peer: ss7-upstream, name: test-99999}
+  gt:
+    - {match: "+1555", peer: ss7-upstream, name: gt-1555}
+  apn:
+    - {match: "internet", peer: gtp-upstream}
+    - {match: "*", peer: gtp-upstream, name: apn-default}
+
+allowlist:
+  cidrs:
+    - 192.0.2.0/24
+    - 198.51.100.0/24
+    - 203.0.113.0/24
+  point_codes: [1001, 1002]
+  realms:
+    - epc.mnc001.mcc001.3gppnetwork.org
+  imsi_prefixes:
+    - "00101"
+    - "99999"

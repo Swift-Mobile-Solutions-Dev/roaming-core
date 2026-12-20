@@ -1,0 +1,25 @@
+body { font: 14px/1.4 system-ui, sans-serif; margin: 0; color: #1b1f24; background: #f6f8fa; }
+header { display: flex; gap: 1rem; align-items: center; padding: .6rem 1rem; background: #0b3d66; color: #fff; }
+header h1 { font-size: 1.1rem; margin: 0; }
+header a { color: #cfe8ff; }
+header .muted { color: #cfe8ff; }
+.spacer { flex: 1; }
+main { padding: 1rem; max-width: 1100px; margin: 0 auto; }
+.muted { color: #6a737d; }
+#msg:not(:empty) { padding: .5rem 1rem; }
+.bad { color: #b42318; }
+#fleet { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+.card { background: #fff; border: 1px solid #d0d7de; border-radius: 6px; padding: .75rem; margin-bottom: .5rem; }
+.card h3 { margin: 0 .5rem .25rem 0; display: inline-block; font-size: 1rem; }
+.badge { padding: 0 .4rem; border-radius: 4px; font-size: .8rem; background: #eaeef2; }
+.badge.healthy, .badge.up { background: #dafbe1; color: #116329; }
+.badge.degraded { background: #fff8c5; color: #7d4e00; }
+.badge.unreachable, .badge.down { background: #ffebe9; color: #b42318; }
+.card.ok { border-left: 4px solid #2da44e; }
+.card.miss { border-left: 4px solid #cf222e; }
+fieldset { display: inline-block; vertical-align: top; margin: 0 .5rem .5rem 0; border: 1px solid #d0d7de; border-radius: 6px; }
+label { display: block; margin: .25rem 0; }
+input { padding: .25rem; }
+button.primary { background: #0b3d66; color: #fff; border: 0; border-radius: 4px; padding: .4rem .9rem; cursor: pointer; }
+table { border-collapse: collapse; margin-top: .4rem; }
+td { padding: .1rem .5rem .1rem 0; }

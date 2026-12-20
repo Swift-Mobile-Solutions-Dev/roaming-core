@@ -1,0 +1,11 @@
+{{- if .Values.initialConfig }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "roaming-console.name" . }}-initial
+  labels:
+    {{- include "roaming-console.selector" . | nindent 4 }}
+data:
+  roaming-config.yaml: |
+{{ .Values.initialConfig | indent 4 }}
+{{- end }}
