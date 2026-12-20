@@ -1,0 +1,17 @@
+# Builds the standalone roaming-core demo (Web Config GUI + /metrics).
+FROM golang:1.23-alpine AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 go build -trimpath -o /out/roaming-core-demo ./cmd/roaming-core-demo \
+ && mkdir /out/data
+
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY --from=build /out/roaming-core-demo /roaming-core-demo
+# Pre-create /data owned by the nonroot user so a fresh named volume is writable.
+COPY --from=build --chown=65532:65532 /out/data /data
+VOLUME /data
+EXPOSE 8080
+ENTRYPOINT ["/roaming-core-demo"]
+CMD ["-listen=:8080", "-data-dir=/data", "-insecure-allow-remote"]
