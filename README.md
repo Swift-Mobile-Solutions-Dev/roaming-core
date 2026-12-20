@@ -28,6 +28,12 @@ Open-source (Apache 2.0) shared Go control-plane library module for the **Open-S
 
 See the suite roadmap in [`gtp-proxy/docs/PLAN.md`](https://github.com/Swift-Mobile-Solutions-Dev/gtp-proxy/blob/main/docs/PLAN.md) and this repository's [Issues](https://github.com/Swift-Mobile-Solutions-Dev/roaming-core/issues).
 
+## Integration, Conformance Tests & Demo
+
+- [`docs/INTEGRATION.md`](docs/INTEGRATION.md) — step-by-step wiring of `config`, `routing`, `allowlist`, `webui`, `logging` and `telemetry` into a daemon.
+- [`pkg/testkit`](pkg/testkit) — reusable contract tests for config reload atomicity, PII log masking and Prometheus metric exposure.
+- `go run ./cmd/roaming-core-demo` — standalone demo (Web GUI, YAML/SQLite store, simulator, `/metrics`); `docker compose -f docker-compose.demo.yaml up --build` adds Prometheus + Grafana, and `bash scripts/demo-smoke.sh` runs the container smoke test.
+
 ## License
 
 Licensed under the [Apache License, Version 2.0](LICENSE).
