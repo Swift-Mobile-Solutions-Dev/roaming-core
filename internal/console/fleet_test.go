@@ -61,8 +61,8 @@ func TestFleetAggregation(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := f.Status(context.Background())
-	if len(got) != 3 {
-		t.Fatalf("want 3 daemons, got %d", len(got))
+	if len(got) != len(Services) {
+		t.Fatalf("want %d daemons, got %d", len(Services), len(got))
 	}
 	by := map[string]DaemonStatus{}
 	for _, d := range got {
@@ -94,8 +94,10 @@ func TestFleetWrongTokenAndUnconfigured(t *testing.T) {
 	if got[0].State != "unreachable" || got[0].Errors["health"] != "http 401" {
 		t.Errorf("%+v", got[0])
 	}
-	if got[1].State != "unconfigured" || got[2].State != "unconfigured" {
-		t.Errorf("missing daemons must be reported: %+v", got[1:])
+	for _, d := range got[1:] {
+		if d.State != "unconfigured" {
+			t.Errorf("missing daemons must be reported: %+v", got[1:])
+		}
 	}
 }
 
@@ -144,7 +146,7 @@ func TestFleetAPI(t *testing.T) {
 	var out struct {
 		Daemons []DaemonStatus `json:"daemons"`
 	}
-	if err := json.Unmarshal(body, &out); err != nil || len(out.Daemons) != 3 || out.Daemons[0].State != "healthy" {
+	if err := json.Unmarshal(body, &out); err != nil || len(out.Daemons) != len(Services) || out.Daemons[0].State != "healthy" {
 		t.Fatalf("%v %s", err, body)
 	}
 }
